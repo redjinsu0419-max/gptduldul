@@ -43,13 +43,18 @@ const runtime = globalThis as typeof globalThis & {
 
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // Block API routes before reading credentials or dispatching requests.
+    const path = decodeURIComponent(new URL(request.url).pathname).replaceAll("\\\\", "/");
+    if (/(?:^|\\/)api(?:\\/|$)/i.test(path) || !["GET", "HEAD"].includes(request.method)) {
+      return Response.json({ error: "API disabled" }, { status: 503 });
+    }
     runtime.__DULDUL_DB__ = env.DB;
     runtime.__DULDUL_BUCKET__ = env.BUCKET;
     runtime.__DULDUL_INVITE_CODE__ = env.INVITE_CODE;
     runtime.__DULDUL_SESSION_TOKEN__ = env.SESSION_TOKEN;
-    runtime.__DULDUL_TOUR_API_KEY__ = env.TOUR_API_KEY;
-    runtime.__DULDUL_TMAP_API_KEY__ = env.TMAP_APP_KEY;
-    runtime.__DULDUL_GEMINI_API_KEY__ = env.GEMINI_API_KEY;
+    runtime.__DULDUL_TOUR_API_KEY__ = "";
+    runtime.__DULDUL_TMAP_API_KEY__ = "";
+    runtime.__DULDUL_GEMINI_API_KEY__ = "";
     const url = new URL(request.url);
 
     if (url.pathname === "/_vinext/image") {
